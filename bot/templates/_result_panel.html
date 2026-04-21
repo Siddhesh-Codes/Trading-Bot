@@ -1,0 +1,73 @@
+{% if error %}
+<div class="status-block error">
+  <p class="status-label">{{ error.kind }}</p>
+  <p class="status-text">{{ error.message }}</p>
+  {% if error.log_file %}
+  <p class="logline">Log file: {{ error.log_file }}</p>
+  {% endif %}
+</div>
+{% elif result %}
+<div class="status-block success">
+  <p class="status-label">{{ result.mode }}</p>
+  <p class="status-text">
+    {% if result.request_payload %}
+    Local validation completed. No exchange order was sent.
+    {% else %}
+    Binance Futures Testnet accepted the order request.
+    {% endif %}
+  </p>
+</div>
+
+<div class="data-strip">
+  {% for key, value in result.summary.items() %}
+  <div class="datum">
+    <span class="datum-label">{{ key.replace("_", " ") }}</span>
+    <strong>{{ value }}</strong>
+  </div>
+  {% endfor %}
+</div>
+
+{% if result.warnings %}
+<div class="notes">
+  <p class="notes-title">Warnings</p>
+  <ul>
+    {% for warning in result.warnings %}
+    <li>{{ warning }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% if result.request_payload %}
+<div class="payload-panel">
+  <p class="notes-title">Sanitized request payload</p>
+  <pre>{{ result.request_payload }}</pre>
+</div>
+{% endif %}
+
+{% if result.response %}
+<div class="response-grid">
+  {% for key, value in result.response.items() if value %}
+  <div class="response-item">
+    <span>{{ key.replace("_", " ") }}</span>
+    <strong>{{ value }}</strong>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<p class="logline">Log file: {{ result.log_file }}</p>
+{% else %}
+<div class="status-block neutral">
+  <p class="status-label">Ready</p>
+  <p class="status-text">
+    Start with a dry run to preview the signed request shape before you send anything to testnet.
+  </p>
+</div>
+
+<div class="workflow-notes">
+  <p>MARKET needs quantity only.</p>
+  <p>LIMIT needs quantity and limit price.</p>
+  <p>STOP-LIMIT needs quantity, limit price, and stop trigger price.</p>
+</div>
+{% endif %}

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Trading Bot Control Surface</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}">
+    <script src="{{ url_for('static', filename='ui.js') }}" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Binance Futures Testnet</p>
+          <h1>Manual order control without the full-page reloads.</h1>
+          <p class="hero-text">
+            Validate, review, and submit MARKET, LIMIT, or STOP-LIMIT orders through a single-run trading workbench powered by the same Python order service used by the CLI.
+          </p>
+        </div>
+
+        <div class="hero-board">
+          <div class="hero-metric">
+            <span class="metric-label">Order types</span>
+            <strong>3</strong>
+          </div>
+          <div class="hero-metric">
+            <span class="metric-label">Execution mode</span>
+            <strong>Dry-run first</strong>
+          </div>
+          <div class="hero-metric">
+            <span class="metric-label">Exchange</span>
+            <strong>USDT-M Testnet</strong>
+          </div>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="composer surface">
+          <div class="surface-head">
+            <div>
+              <p class="section-kicker">Order composer</p>
+              <h2>Build the order</h2>
+            </div>
+            <p class="surface-copy">
+              Choose the side, type, quantity, and pricing fields needed for this order shape.
+            </p>
+          </div>
+
+          <form
+            method="post"
+            action="/"
+            class="order-form"
+            data-order-form
+            data-api-url="{{ url_for('api_order') }}"
+          >
+            <div class="field-stack">
+              <label class="field">
+                <span>Symbol</span>
+                <input type="text" name="symbol" value="{{ form_data.symbol }}" placeholder="BTCUSDT" required>
+                <small>USDT-M symbols only, for example BTCUSDT or ETHUSDT.</small>
+              </label>
+
+              <div class="field-grid two-up">
+                <label class="field">
+                  <span>Side</span>
+                  <select name="side" required>
+                    {% for side in ["BUY", "SELL"] %}
+                    <option value="{{ side }}" {% if form_data.side == side %}selected{% endif %}>{{ side }}</option>
+                    {% endfor %}
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>Quantity</span>
+                  <input type="text" name="quantity" value="{{ form_data.quantity }}" placeholder="0.001" required>
+                  <small>Positive decimal aligned with Binance step size.</small>
+                </label>
+              </div>
+            </div>
+
+            <fieldset class="order-types">
+              <legend>Order type</legend>
+              <div class="order-type-grid">
+                {% for option in order_type_options %}
+                <label class="order-type-option">
+                  <input type="radio" name="order_type" value="{{ option.value }}" {% if form_data.order_type == option.value %}checked{% endif %}>
+                  <span class="order-type-label">{{ option.label }}</span>
+                  <span class="order-type-description">{{ option.description }}</span>
+                </label>
+                {% endfor %}
+              </div>
+            </fieldset>
+
+            <div class="field-grid two-up">
+              <label class="field conditional-field" data-field-role="price">
+                <span>Limit price</span>
+                <input type="text" name="price" value="{{ form_data.price }}" placeholder="70000.1">
+                <small>Required for LIMIT and STOP-LIMIT.</small>
+              </label>
+
+              <label class="field conditional-field" data-field-role="stop-price">
+                <span>Stop trigger price</span>
+                <input type="text" name="stop_price" value="{{ form_data.stop_price }}" placeholder="69950.0">
+                <small>Required for STOP-LIMIT only.</small>
+              </label>
+            </div>
+
+            <div class="action-rail">
+              <div class="action-copy">
+                <p class="action-title">Safer flow</p>
+                <p>Validate dry run stays local to validation logic. Send order reaches Binance Futures Testnet only after confirmation.</p>
+              </div>
+              <div class="form-actions">
+                <button type="submit" name="action" value="validate" class="action secondary">
+                  Validate dry run
+                </button>
+                <button type="submit" name="action" value="submit" class="action primary" data-send-order>
+                  Send testnet order
+                </button>
+              </div>
+            </div>
+
+            <noscript>
+              <p class="noscript-note">JavaScript is disabled, so the page will refresh after each submission.</p>
+            </noscript>
+          </form>
+        </section>
+
+        <aside class="inspector surface">
+          <div class="surface-head">
+            <div>
+              <p class="section-kicker">Review and feedback</p>
+              <h2>Live order stream</h2>
+            </div>
+            <p class="surface-copy">
+              The right rail stays in place while you edit, validate, and submit.
+            </p>
+          </div>
+
+          <section class="preview-panel">
+            <div class="preview-head">
+              <p class="preview-title">Live snapshot</p>
+              <span class="preview-badge">Updates as you type</span>
+            </div>
+
+            <div class="preview-grid" data-live-preview>
+              <div class="preview-card">
+                <span>Symbol</span>
+                <strong data-preview-field="symbol">{{ form_data.symbol }}</strong>
+              </div>
+              <div class="preview-card">
+                <span>Side</span>
+                <strong data-preview-field="side">{{ form_data.side }}</strong>
+              </div>
+              <div class="preview-card">
+                <span>Order type</span>
+                <strong data-preview-field="order_type">{{ form_data.order_type.replace("_", "-") }}</strong>
+              </div>
+              <div class="preview-card">
+                <span>Quantity</span>
+                <strong data-preview-field="quantity">{{ form_data.quantity }}</strong>
+              </div>
+              <div class="preview-card">
+                <span>Limit price</span>
+                <strong data-preview-field="price">{{ form_data.price or "Not needed" }}</strong>
+              </div>
+              <div class="preview-card">
+                <span>Stop price</span>
+                <strong data-preview-field="stop_price">{{ form_data.stop_price or "Not needed" }}</strong>
+              </div>
+            </div>
+          </section>
+
+          <section class="result-panel" data-result-panel aria-live="polite">
+            {% include "_result_panel.html" %}
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <div class="confirm-shell" data-confirm-shell hidden>
+      <div class="confirm-backdrop" data-confirm-close></div>
+      <div class="confirm-panel" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <p class="section-kicker">Final confirmation</p>
+        <h3 id="confirm-title">Send this order to Binance Futures Testnet?</h3>
+        <p class="confirm-copy">
+          This action will submit a real testnet order. Review the snapshot below before confirming.
+        </p>
+
+        <div class="confirm-grid" data-confirm-summary></div>
+
+        <div class="confirm-actions">
+          <button type="button" class="action secondary" data-confirm-close>Cancel</button>
+          <button type="button" class="action primary" data-confirm-approve>Send now</button>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
