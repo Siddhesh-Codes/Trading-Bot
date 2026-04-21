@@ -61,6 +61,17 @@ def test_ui_get_loads_workspace(monkeypatch, tmp_path: Path) -> None:
     assert "Validate dry run" in body
 
 
+def test_ui_health_endpoint_returns_ok(monkeypatch, tmp_path: Path) -> None:
+    set_required_env(monkeypatch, tmp_path)
+    app = ui.create_app()
+    client = app.test_client()
+
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.get_json() == {"status": "ok"}
+
+
 def test_ui_validate_renders_payload_without_submission(monkeypatch, tmp_path: Path) -> None:
     calls: list[object] = []
     set_required_env(monkeypatch, tmp_path)

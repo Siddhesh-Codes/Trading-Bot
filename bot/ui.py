@@ -48,6 +48,10 @@ def create_app() -> Flask:
     app = Flask(__name__, template_folder="templates", static_folder="static")
     logger = logging.getLogger("bot.ui")
 
+    @app.get("/health")
+    def health():
+        return jsonify({"status": "ok"}), 200
+
     @app.route("/", methods=["GET", "POST"])
     def index() -> str:
         form_data = {**DEFAULT_FORM_DATA, **_read_form_data(request)}
